@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <div class="lg:col-span-2 space-y-8">
+        <h1 class="text-3xl font-bold text-gray-900">Security Dashboard</h1>
+
+        <div class="card p-4">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Real-Time Tourist Locations</h2>
+            <div id="admin-map" class="w-full h-96 rounded-lg bg-gray-200"></div>
+        </div>
+        
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Pending Visit Approvals ({{ visits_pending|length }})</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tourist</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Planned Date</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location (Lat/Lng)</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for visit in visits_pending %}
+                        <tr>
+                            <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-900">{{ visit.user_name }}</td>
+                            <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">{{ visit.visit_date | dateonlyformat }}</td>
+                            <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">{{ visit.lat | round(4) }}, {{ visit.lng | round(4) }}</td>
+                            <td class="px-3 py-3 whitespace-nowrap text-sm font-medium">
+                                <form action="{{ url_for('approve_visit', visit_id=visit.id) }}" method="POST" class="inline-flex space-x-2">
+                                    <input type="hidden" name="approved" value="1">
+                                    <select name="safety_status" class="border border-gray-300 rounded-lg text-sm p-1">
+                                        <option value="safe">Safe</option>
+                                        <option value="unsafe">Unsafe</option>
+                                        <option value="pending" selected>Pending</option>
+                                    </select>
+                                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-md">Update</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="px-3 py-3 text-center text-sm text-gray-500">No pending visits for review.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Recent Incidents (Blockchain Log)</h2>
+            <div class="space-y-4">
+                {% for incident in incidents %}
+                <div class="p-3 border rounded-lg 
+                    {% if incident.sos == 1 %}
+                        bg-red-100 border-red-500
+                    {% elif incident.severity == 'high' %}
+                        bg-yellow-100 border-yellow-500
+                    {% else %}
+                        bg-gray-50 border-gray-200
+                    {% endif %}
+                ">
+                    <p class="text-xs font-semibold uppercase text-gray-600">
+                        #{{ incident.id }} - {{ incident.timestamp | datetimeformat }} 
+                        {% if incident.sos == 1 %}<span class="text-red-700 ml-2 font-bold">🚨 SOS ALERT</span>{% endif %}
+                    </p>
+                    <p class="text-sm font-medium text-gray-900 mt-1">{{ incident.text }}</p>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Reported by: {{ incident.user_name }} ({{ incident.user_email }}) | 
+                        Severity: <span class="font-bold {{ 'text-red-600' if incident.severity == 'high' else 'text-yellow-600' if incident.severity == 'medium' else 'text-green-600' }}">{{ incident.severity | upper }}</span>
+                    </p>
+                </div>
+                {% else %}
+                <p class="text-sm text-gray-500">No recent incidents recorded.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="space-y-8">
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Post Safety News</h2>
+            <form action="{{ url_for('post_news') }}" method="POST" class="space-y-4">
+                <div>
+                    <label for="title" class="block text-sm font-medium text-gray-700">Title</label>
+                    <input type="text" id="title" name="title" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label for="content" class="block text-sm font-medium text-gray-700">Content</label>
+                    <textarea id="content" name="content" rows="4" required class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
+                </div>
+                <button type="submit" class="w-full btn-primary font-semibold">Publish News Alert</button>
+            </form>
+        </div>
+        
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Latest News History</h2>
+            <div class="space-y-3">
+                {% for item in news %}
+                <div class="p-3 bg-gray-100 rounded-lg border-l-4 border-green-500">
+                    <h3 class="font-semibold text-gray-900">{{ item.title }}</h3>
+                    <p class="text-xs text-gray-500 mt-1">{{ item.content | truncate(80, true) }}</p>
+                    <p class="text-xs text-gray-400 mt-1">{{ item.timestamp | datetimeformat }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let map;
+    let geofenceCircle;
+    // Safely parse the first geofence data from Python
+    const geofence = {{ geofences[0] | tojson if geofences else {'center_lat': 12.9716, 'center_lng': 77.5946, 'radius_meters': 1500} }};
+
+    function initMap() {
+        const center = { lat: geofence.center_lat, lng: geofence.center_lng };
+        
+        // Initialize the map
+        map = new google.maps.Map(document.getElementById('admin-map'), {
+            zoom: 13,
+            center: center,
+            mapId: "DEMO_MAP_ID", 
+            mapTypeControl: true,
+            mapTypeControlOptions: {
+                style: google.maps.MapTypeControlStyle.DROPDOWN_MENU,
+                mapTypeIds: ['roadmap', 'satellite']
+            }
+        });
+
+        // Draw Geofence
+        geofenceCircle = new google.maps.Circle({
+            strokeColor: "#FF0000",
+            strokeOpacity: 0.8,
+            strokeWeight: 2,
+            fillColor: "#FF0000",
+            fillOpacity: 0.15,
+            map,
+            center: center,
+            radius: geofence.radius_meters,
+            title: geofence.name
+        });
+
+        fetchTouristLocations();
+        // Refresh locations every 30 seconds
+        setInterval(fetchTouristLocations, 30000);
+    }
+
+    function fetchTouristLocations() {
+        fetch('{{ url_for("get_tourists_locations") }}')
+            .then(response => response.json())
+            .then(data => {
+                // Clear existing markers
+                map.markers = map.markers || [];
+                map.markers.forEach(marker => marker.setMap(null));
+                map.markers = [];
+
+                data.forEach(tourist => {
+                    // Custom icon logic based on SOS status
+                    const icon = tourist.is_sos ? 
+                        {
+                            path: google.maps.SymbolPath.CIRCLE,
+                            scale: 8,
+                            fillColor: '#FF0000',
+                            fillOpacity: 1,
+                            strokeWeight: 1,
+                            strokeColor: '#000000',
+                        } : 
+                        {
+                            // NOTE: You must have a 'static/person_pin.png' file
+                            url: '{{ url_for("static", filename="person_pin.png") }}', 
+                            scaledSize: new google.maps.Size(32, 32)
+                        };
+
+                    const marker = new google.maps.Marker({
+                        position: { lat: tourist.lat, lng: tourist.lng },
+                        map,
+                        title: `${tourist.name}${tourist.is_sos ? ' (SOS)' : ''}`,
+                        icon: icon
+                    });
+                    
+                    const infowindow = new google.maps.InfoWindow({
+                        content: `<strong>${tourist.name}</strong><br>Status: ${tourist.is_sos ? '<span style="color:red; font-weight:bold;">🚨 SOS Alert!</span>' : 'Tracking'}`,
+                    });
+
+                    marker.addListener('click', () => {
+                        infowindow.open(map, marker);
+                    });
+
+                    map.markers.push(marker);
+                });
+            })
+            .catch(error => console.error('Error fetching tourist locations:', error));
+    }
+</script>
+
+<script async defer
+    src="https://maps.googleapis.com/maps/api/js?key={{ google_api_key }}&callback=initMap">
+</script>
+{% endblock %}

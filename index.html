@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
+<div class="text-center py-20 bg-white card">
+    <h1 class="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4">
+        Welcome to the Tourist Safety Portal
+    </h1>
+    <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+        Your trusted platform for planning safe travels and reporting incidents in real-time.
+    </p>
+    
+    <div class="space-x-4">
+        {% if 'user_id' not in session %}
+            <a href="{{ url_for('register') }}" class="inline-block px-8 py-3 text-lg font-semibold rounded-lg bg-green-500 text-white shadow-lg hover:bg-green-600 transition duration-300">
+                Get Started
+            </a>
+            <a href="{{ url_for('login') }}" class="inline-block px-8 py-3 text-lg font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition duration-300">
+                Login
+            </a>
+        {% else %}
+            {% if session['role'] == 'tourist' %}
+                <a href="{{ url_for('map_tourist') }}" class="inline-block px-8 py-3 text-lg font-semibold rounded-lg bg-green-500 text-white shadow-lg hover:bg-green-600 transition duration-300">
+                    Go to Safety Map
+                </a>
+            {% else %}
+                <a href="{{ url_for('dashboard') }}" class="inline-block px-8 py-3 text-lg font-semibold rounded-lg bg-green-500 text-white shadow-lg hover:bg-green-600 transition duration-300">
+                    Go to Admin Dashboard
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="card p-6 text-center">
+        <svg class="w-12 h-12 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.204A9.954 9.954 0 0012 3C7.031 3 3 7.031 3 12a9.954 9.954 0 004.382 7.796l4.618-1.539 4.618 1.539A9.954 9.954 0 0021 12c0-4.969-4.031-9-9-9z"></path></svg>
+        <h3 class="text-xl font-semibold mb-2 text-gray-800">Plan Safe Visits</h3>
+        <p class="text-gray-600">Submit your travel plans for admin review to get safety ratings for your destinations.</p>
+    </div>
+    <div class="card p-6 text-center">
+        <svg class="w-12 h-12 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.382 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        <h3 class="text-xl font-semibold mb-2 text-gray-800">Real-Time Incidents</h3>
+        <p class="text-gray-600">Report any safety concern immediately. Incidents are logged using a tamper-proof hash chain.</p>
+    </div>
+    <div class="card p-6 text-center">
+        <svg class="w-12 h-12 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        <h3 class="text-xl font-semibold mb-2 text-gray-800">Instant SOS</h3>
+        <p class="text-gray-600">One-tap SOS alerts dispatch your location to security teams and show nearby emergency services.</p>
+    </div>
+</div>
+
+{% endblock %}

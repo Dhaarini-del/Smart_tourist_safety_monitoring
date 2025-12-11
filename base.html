@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Safety Portal - {% block title %}{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better readability and aesthetics */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .card { background-color: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+        .btn-primary { background-color: #10b981; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: background-color 0.2s; }
+        .btn-primary:hover { background-color: #059669; }
+        .flash-success { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+        .flash-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+        .navbar-shadow { box-shadow: 0 2px 4px 0 rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <nav class="bg-white sticky top-0 z-50 navbar-shadow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <a href="{{ url_for('index') }}" class="flex-shrink-0 text-2xl font-bold text-green-500 tracking-wider">
+                        <svg class="w-6 h-6 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        SafeTrip
+                    </a>
+                </div>
+                <div class="flex items-center">
+                    {% if 'user_id' in session %}
+                        <span class="text-gray-600 mr-4 hidden sm:inline">Welcome, {{ session['user_name'] }} ({{ session['role'] | capitalize }})</span>
+                        {% if session['role'] == 'tourist' %}
+                            <a href="{{ url_for('map_tourist') }}" class="text-gray-700 hover:text-green-500 px-3 py-2 rounded-md text-sm font-medium">Map</a>
+                            <a href="{{ url_for('report_incident') }}" class="text-gray-700 hover:text-green-500 px-3 py-2 rounded-md text-sm font-medium">Report</a>
+                        {% elif session['role'] == 'admin' %}
+                            <a href="{{ url_for('dashboard') }}" class="text-gray-700 hover:text-green-500 px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                        {% endif %}
+                        <a href="{{ url_for('logout') }}" class="btn-primary ml-4">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-gray-700 hover:text-green-500 px-3 py-2 rounded-md text-sm font-medium">Login</a>
+                        <a href="{{ url_for('register') }}" class="btn-primary ml-4">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="p-4 mb-4 rounded-lg font-medium text-sm {% if category == 'error' %}flash-error{% else %}flash-success{% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

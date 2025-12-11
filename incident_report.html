@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Report Incident{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto card p-8">
+    <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Detailed Incident Report</h2>
+    <p class="text-gray-600 mb-6 text-center">Please fill out this form for non-critical incidents (e.g., theft, lost items, suspicious activity). For emergencies, use the **SOS** button on the main map.</p>
+
+    <form method="POST" action="{{ url_for('report_incident') }}" class="space-y-6">
+        <input type="hidden" name="lat" id="incident_lat">
+        <input type="hidden" name="lng" id="incident_lng">
+
+        <!-- Location Entry -->
+        <div class="border border-yellow-300 bg-yellow-50 p-4 rounded-lg">
+            <label for="location_name" class="block text-sm font-medium text-gray-700 mb-1">Incident Location (Required)</label>
+            <input type="text" id="location_name" placeholder="Address or landmark where the incident occurred" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+            <button type="button" id="find-location-btn" class="text-xs text-blue-600 hover:text-blue-700 mt-1">Find & Lock Coordinates</button>
+            <p id="coords-display" class="text-sm text-gray-500 mt-2 hidden">Selected: <span id="lat-val"></span>, <span id="lng-val"></span></p>
+        </div>
+        
+        <!-- Incident Details -->
+        <div>
+            <label for="text" class="block text-sm font-medium text-gray-700 mb-1">Incident Description (What happened?)</label>
+            <textarea id="text" name="text" rows="6" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500" placeholder="Describe the event, date/time, and any involved parties."></textarea>
+        </div>
+        
+        <button type="submit" class="w-full btn-primary text-lg font-semibold py-3" disabled id="submit-report-btn">
+            Submit Incident Report
+        </button>
+    </form>
+</div>
+
+<!-- Simple Modal for feedback -->
+<div id="simple-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-sm card">
+        <h3 id="modal-title" class="text-xl font-bold mb-4 text-gray-800"></h3>
+        <div id="modal-content" class="text-gray-600 mb-4"></div>
+        <button onclick="document.getElementById('simple-modal').classList.add('hidden')" class="w-full btn-primary py-2">Close</button>
+    </div>
+</div>
+
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_api_key }}&libraries=places"></script>
+<script>
+    let geocoder;
+
+    // Initialize geocoder once the API script loads
+    window.onload = function() {
+        geocoder = new google.maps.Geocoder();
+    };
+
+    function showModal(title, content) {
+        const modal = document.getElementById('simple-modal');
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-content').innerHTML = content;
+        modal.classList.remove('hidden');
+    }
+
+    // Geocoding function for the incident report form
+    document.getElementById('find-location-btn').addEventListener('click', () => {
+        const address = document.getElementById('location_name').value;
+        if (!address) {
+            showModal('Location Error', 'Please enter an address or location name.');
+            return;
+        }
+
+        geocoder.geocode({ 'address': address }, (results, status) => {
+            if (status === 'OK' && results[0]) {
+                const lat = results[0].geometry.location.lat();
+                const lng = results[0].geometry.location.lng();
+                
+                document.getElementById('incident_lat').value = lat;
+                document.getElementById('incident_lng').value = lng;
+                document.getElementById('lat-val').innerText = lat.toFixed(5);
+                document.getElementById('lng-val').innerText = lng.toFixed(5);
+                document.getElementById('coords-display').classList.remove('hidden');
+                document.getElementById('submit-report-btn').disabled = false;
+                
+                showModal('Location Confirmed', `Coordinates locked: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+
+            } else {
+                showModal('Location Error', 'Geocode failed: ' + status + '. Please verify the address.');
+            }
+        });
+    });
+</script>
+{% endblock %}

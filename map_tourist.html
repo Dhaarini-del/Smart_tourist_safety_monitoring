@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Safety Map{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- Left Column: Map and SOS -->
+    <div class="lg:col-span-2 space-y-8">
+        <h1 class="text-3xl font-bold text-gray-900">My SafeZone Map</h1>
+        
+        <!-- Risk Score and Digital ID -->
+        <div class="flex items-center justify-between p-4 card border-l-4 border-green-500">
+            <p class="text-sm font-medium text-gray-700">
+                Current Risk Status: 
+                <span class="font-bold 
+                    {% if risk_score > 0 %}text-red-600{% else %}text-green-600{% endif %}">
+                    {% if risk_score > 0 %}HIGH RISK ({{ risk_score }} nearby incidents){% else %}LOW RISK{% endif %}
+                </span>
+            </p>
+            <p class="text-xs text-gray-500">Digital ID: {{ session['digital_id'] | truncate(20, True) }}...</p>
+        </div>
+
+        <!-- Map -->
+        <div class="card p-4">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Map View & Approved Visits</h2>
+            <div id="tourist-map" class="w-full h-96 rounded-lg bg-gray-200"></div>
+        </div>
+
+        <!-- SOS Button -->
+        <div class="card p-6 text-center">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Emergency Assistance</h2>
+            <button id="sos-button" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-4 rounded-xl shadow-lg transition duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center space-x-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.382 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <span>SEND CRITICAL SOS ALERT NOW</span>
+            </button>
+            <p class="text-xs text-gray-500 mt-2">Sends your current GPS location and alerts the security team immediately.</p>
+            <div id="nearby-services-panel" class="mt-4 hidden p-3 bg-gray-50 rounded-lg text-left">
+                <p class="font-semibold text-sm text-blue-600 mb-2">Emergency services are on their way. Nearby locations:</p>
+                <ul id="nearby-list" class="space-y-1 text-sm"></ul>
+            </div>
+        </div>
+        
+        <!-- Approved Visits List -->
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">My Approved Visits (Itinerary)</h2>
+            <div class="space-y-3">
+                {% for visit in visits %}
+                <div class="p-3 bg-blue-50 rounded-lg border-l-4 
+                    {% if visit.safety_status == 'unsafe' %}border-red-500{% elif visit.safety_status == 'safe' %}border-green-500{% else %}border-blue-500{% endif %}
+                ">
+                    <p class="text-sm font-medium text-gray-900">{{ visit.visit_date | dateonlyformat }}</p>
+                    <p class="text-xs text-gray-600">
+                        Status: <span class="font-bold 
+                            {% if visit.safety_status == 'unsafe' %}text-red-700{% elif visit.safety_status == 'safe' %}text-green-700{% else %}text-blue-700{% endif %}
+                        ">{{ visit.safety_status | upper }}</span> at ({{ visit.lat | round(4) }}, {{ visit.lng | round(4) }})
+                    </p>
+                </div>
+                {% else %}
+                <p class="text-sm text-gray-500">No approved visits. Plan your next trip below!</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column: Visit Submission & News -->
+    <div class="space-y-8">
+        
+        <!-- Visit Submission Form -->
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Plan & Submit New Visit</h2>
+            <form id="visit-form" action="{{ url_for('submit_visit') }}" method="POST" class="space-y-4">
+                <input type="hidden" name="lat" id="visit_lat">
+                <input type="hidden" name="lng" id="visit_lng">
+                
+                <div>
+                    <label for="location_name" class="block text-sm font-medium text-gray-700">Location Name / Address</label>
+                    <input type="text" id="location_name" placeholder="E.g., Bangalore Palace" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <button type="button" id="find-location-btn" class="text-xs text-blue-600 hover:text-blue-700 mt-1">Find Location on Map</button>
+                </div>
+                
+                <div>
+                    <label for="visit_date" class="block text-sm font-medium text-gray-700">Planned Visit Date</label>
+                    <input type="date" id="visit_date" name="visit_date" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                
+                <p id="coords-display" class="text-sm text-gray-500 hidden">Selected: <span id="lat-val"></span>, <span id="lng-val"></span></p>
+
+                <button type="submit" class="w-full btn-primary font-semibold" disabled id="submit-visit-btn">
+                    Submit Visit for Review
+                </button>
+            </form>
+        </div>
+
+        <!-- Incident Report Link -->
+        <div class="card p-6 bg-yellow-50 border-yellow-300 border-l-4">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Not an Emergency?</h2>
+            <p class="text-gray-600 mb-4">Use the detailed report form to log non-critical incidents (theft, suspicious behavior, general concerns).</p>
+            <a href="{{ url_for('report_incident') }}" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-2 px-4 rounded-lg block text-center">
+                Detailed Incident Report
+            </a>
+        </div>
+
+        <!-- Latest News -->
+        <div class="card p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Safety News & Alerts</h2>
+            <div class="space-y-3">
+                {% for item in news %}
+                <div class="p-3 bg-gray-100 rounded-lg border-l-4 border-green-500">
+                    <h3 class="font-semibold text-gray-900">{{ item.title }}</h3>
+                    <p class="text-xs text-gray-500 mt-1">{{ item.content | truncate(80, true) }}</p>
+                    <p class="text-xs text-gray-400 mt-1">{{ item.timestamp | datetimeformat }}</p>
+                </div>
+                {% else %}
+                <p class="text-sm text-gray-500">No news alerts at this time.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simple Modal for SOS confirmation/feedback -->
+<div id="simple-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-sm card">
+        <h3 id="modal-title" class="text-xl font-bold mb-4 text-gray-800"></h3>
+        <div id="modal-content" class="text-gray-600 mb-4"></div>
+        <button onclick="document.getElementById('simple-modal').classList.add('hidden')" class="w-full btn-primary py-2">Close</button>
+    </div>
+</div>
+
+<!-- Google Maps & JS Scripts -->
+<script>
+    let map;
+    let geocoder;
+    let visitMarker = null;
+    const BENGALURU = { lat: 12.9716, lng: 77.5946 }; // Default center
+
+    function initMap() {
+        geocoder = new google.maps.Geocoder();
+        map = new google.maps.Map(document.getElementById('tourist-map'), {
+            center: BENGALURU,
+            zoom: 12,
+            mapId: 'DEMO_MAP_ID'
+        });
+
+        // Add approved visit markers
+        const approvedVisits = [
+            {% for visit in visits %}
+                { 
+                    lat: {{ visit.lat }}, 
+                    lng: {{ visit.lng }}, 
+                    date: "{{ visit.visit_date | dateonlyformat }}",
+                    status: "{{ visit.safety_status }}"
+                },
+            {% endfor %}
+        ];
+        
+        approvedVisits.forEach(visit => {
+            let color = '#3B82F6'; // Blue
+            if (visit.status === 'safe') color = '#10B981'; // Green
+            if (visit.status === 'unsafe') color = '#EF4444'; // Red
+
+            const marker = new google.maps.Marker({
+                position: { lat: visit.lat, lng: visit.lng },
+                map: map,
+                title: `Visit: ${visit.date} (${visit.status.toUpperCase()})`,
+                icon: {
+                    path: google.maps.SymbolPath.FLAG,
+                    scale: 6,
+                    fillColor: color,
+                    fillOpacity: 0.8,
+                    strokeWeight: 1,
+                    strokeColor: '#333'
+                },
+            });
+            const infoWindow = new google.maps.InfoWindow({
+                content: `<div><strong>Planned Visit</strong><br>Date: ${visit.date}<br>Status: ${visit.status.toUpperCase()}</div>`
+            });
+            marker.addListener('click', () => infoWindow.open(map, marker));
+        });
+
+        // Event listener for map click to set new visit location
+        map.addListener("click", (mapsMouseEvent) => {
+            const lat = mapsMouseEvent.latLng.lat();
+            const lng = mapsMouseEvent.latLng.lng();
+            setVisitCoordinates(lat, lng);
+        });
+    }
+
+    // Function to set coordinates from map click or geocoding
+    function setVisitCoordinates(lat, lng) {
+        document.getElementById('visit_lat').value = lat;
+        document.getElementById('visit_lng').value = lng;
+        document.getElementById('lat-val').innerText = lat.toFixed(5);
+        document.getElementById('lng-val').innerText = lng.toFixed(5);
+        document.getElementById('coords-display').classList.remove('hidden');
+        document.getElementById('submit-visit-btn').disabled = false;
+
+        // Update map marker
+        const position = { lat: lat, lng: lng };
+        if (visitMarker) {
+            visitMarker.setPosition(position);
+        } else {
+            visitMarker = new google.maps.Marker({
+                position: position,
+                map: map,
+                title: "Planned Location",
+                icon: {
+                    path: google.maps.SymbolPath.PIN,
+                    scale: 7,
+                    fillColor: '#FFC107',
+                    fillOpacity: 0.9,
+                    strokeWeight: 1,
+                    strokeColor: '#333'
+                },
+            });
+        }
+        map.panTo(position);
+    }
+
+    // Geocoding function for the visit form
+    document.getElementById('find-location-btn').addEventListener('click', () => {
+        const address = document.getElementById('location_name').value;
+        if (!address) {
+            showModal('Location Error', 'Please enter an address or location name first.');
+            return;
+        }
+
+        geocoder.geocode({ 'address': address }, (results, status) => {
+            if (status === 'OK' && results[0]) {
+                const lat = results[0].geometry.location.lat();
+                const lng = results[0].geometry.location.lng();
+                setVisitCoordinates(lat, lng);
+                map.setZoom(15);
+            } else {
+                showModal('Location Error', 'Geocode failed: ' + status + '. Try clicking directly on the map.');
+            }
+        });
+    });
+
+    // SOS Button Logic
+    document.getElementById('sos-button').addEventListener('click', () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition((position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                
+                // Show confirmation modal (instead of alert)
+                showModal('Confirm SOS', `
+                    <p>Are you sure you want to send a critical SOS alert from your current location:</p>
+                    <p class="font-bold my-2 text-center text-red-600">${lat.toFixed(5)}, ${lng.toFixed(5)}?</p>
+                    <div class="mt-4 flex space-x-2">
+                        <button onclick="sendSOSRequest(${lat}, ${lng})" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg">Yes, Send SOS</button>
+                        <button onclick="document.getElementById('simple-modal').classList.add('hidden')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 rounded-lg">Cancel</button>
+                    </div>
+                `);
+
+            }, (error) => {
+                showModal('Geolocation Error', 'Unable to get your current location. Please check your device settings.');
+            });
+        } else {
+            showModal('Geolocation Error', 'Geolocation is not supported by your browser.');
+        }
+    });
+    
+    // Function to handle the actual SOS AJAX request
+    function sendSOSRequest(lat, lng) {
+        document.getElementById('simple-modal').classList.add('hidden'); // Hide confirmation
+        showModal('Sending SOS...', '<p class="text-center"><svg class="animate-spin h-5 w-5 mr-3 text-red-600 inline-block" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Dispatching alert to security teams...</p>');
+
+        fetch("{{ url_for('send_sos') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ lat: lat, lng: lng, text: 'CRITICAL SOS via Tourist Portal' })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                document.getElementById('modal-title').innerText = "SOS Alert Dispatched!";
+                
+                let nearbyHtml = 'Emergency services are notified. Nearby services found:';
+                if (data.nearby && data.nearby.length > 0) {
+                    nearbyHtml = '<p class="font-bold text-green-600">Nearby Services:</p>';
+                    data.nearby.forEach(p => {
+                        nearbyHtml += `<p class="text-sm">${p.type}: <strong>${p.name}</strong></p>`;
+                    });
+                } else {
+                    nearbyHtml += '<p class="text-sm">No nearby services found via Google Places API.</p>';
+                }
+
+                document.getElementById('modal-content').innerHTML = `
+                    <p class="text-green-600 font-semibold mb-3">Security team has been notified of your location.</p>
+                    ${nearbyHtml}
+                `;
+                document.getElementById('simple-modal').classList.remove('hidden');
+
+            } else {
+                showModal('SOS Error', 'Failed to send SOS. Please try again or call local emergency services.');
+            }
+        })
+        .catch(error => {
+            console.error('SOS Error:', error);
+            showModal('Network Error', 'A network error occurred while trying to send SOS.');
+        });
+    }
+
+    // Modal helpers
+    function showModal(title, content) {
+        const modal = document.getElementById('simple-modal');
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-content').innerHTML = content;
+        modal.classList.remove('hidden');
+    }
+</script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_api_key }}&libraries=places&callback=initMap"></script>
+{% endblock %}

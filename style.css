@@ -1,0 +1,47 @@
+/* This file is intended for custom styles,
+    global overrides, or animations not easily
+    handled by Tailwind CSS utility classes.
+*/
+
+/* Base Styles (Tailwind handles most of this, but for clarity) */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom styles for map containers to ensure they fill the specified area */
+#admin-map, #tourist-map, #incident-map {
+    width: 100%;
+    height: 100%; /* Important for the parent container h-[500px] or h-96 in HTML to work */
+    min-height: 250px; /* Ensure visibility on smaller screens */
+}
+
+/* Scrollbar styling for a cleaner look in the news feed and data tables */
+.overflow-y-auto {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: #a0aec0 #f7fafc; /* thumb track */
+}
+
+/* Webkit-based browsers (Chrome, Safari) */
+.overflow-y-auto::-webkit-scrollbar {
+    width: 8px;
+}
+.overflow-y-auto::-webkit-scrollbar-track {
+    background: #f7fafc; /* Light background */
+    border-radius: 10px;
+}
+.overflow-y-auto::-webkit-scrollbar-thumb {
+    background: #a0aec0; /* Gray thumb */
+    border-radius: 10px;
+}
+
+/* SOS Flashing Animation (Defined in base.html <style> block, but placed here for external styling if needed) */
+/*
+.sos-flash { 
+    animation: pulse-red 1s infinite; 
+}
+@keyframes pulse-red {
+    0%, 100% { background-color: #ef4444; }
+    50% { background-color: #fca5a5; }
+}
+*/
